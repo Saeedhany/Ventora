@@ -1,14 +1,19 @@
-
 package com.grad.ventora.company.service;
 
 import com.grad.ventora.dto.CompanyProfileRequest;
 import com.grad.ventora.dto.CompanyProfileResponse;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.List;
 
 public interface ICompanyService {
 
     CompanyProfileResponse createDraft(CompanyProfileRequest request);
+
+    CompanyProfileResponse createCompanyForCurrentUser(
+            CompanyProfileRequest request,
+            Jwt jwt
+    );
 
     CompanyProfileResponse getCompanyById(Long companyId);
 

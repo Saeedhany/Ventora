@@ -1,4 +1,3 @@
-
 package com.grad.ventora.company.controller;
 
 import com.grad.ventora.company.service.ICompanyService;
@@ -9,6 +8,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,6 +20,18 @@ import java.util.List;
 public class CompanyController {
 
     private final ICompanyService companyService;
+
+    /**
+     * Creates a company for the authenticated user and assigns OWNER membership.
+     */
+    @PostMapping("/onboarding")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CompanyProfileResponse onboardCompany(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CompanyProfileRequest request
+    ) {
+        return companyService.createCompanyForCurrentUser(request, jwt);
+    }
 
     @PostMapping("/admin")
     @ResponseStatus(HttpStatus.CREATED)
