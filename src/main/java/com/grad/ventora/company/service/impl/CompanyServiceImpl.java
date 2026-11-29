@@ -1,16 +1,22 @@
-
 package com.grad.ventora.company.service.impl;
 
 import com.grad.ventora.company.service.ICompanyService;
 import com.grad.ventora.dto.CompanyProfileRequest;
 import com.grad.ventora.dto.CompanyProfileResponse;
+import com.grad.ventora.entity.AppUser;
 import com.grad.ventora.entity.Company;
+import com.grad.ventora.entity.CompanyMembership;
 import com.grad.ventora.entity.CompanyProfileStatus;
+import com.grad.ventora.entity.CompanyRole;
+import com.grad.ventora.entity.MembershipStatus;
 import com.grad.ventora.exception.exceptions.ResourceNotFoundException;
+import com.grad.ventora.repository.CompanyMembershipRepository;
 import com.grad.ventora.repository.CompanyRepository;
+import com.grad.ventora.user.service.AppUserService;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +28,8 @@ import java.util.List;
 public class CompanyServiceImpl implements ICompanyService {
 
     private final CompanyRepository companyRepository;
+    private final CompanyMembershipRepository companyMembershipRepository;
+    private final AppUserService appUserService;
 
     @Override
     public CompanyProfileResponse createDraft(CompanyProfileRequest request) {
@@ -32,6 +40,38 @@ public class CompanyServiceImpl implements ICompanyService {
         company.setProfileStatus(CompanyProfileStatus.DRAFT);
 
         Company savedCompany = companyRepository.save(company);
+
+        return toResponse(savedCompany);
+    }
+
+    /**
+     * Creates the company and its owner's membership atomically.
+     * The authenticated JWT subject is used to resolve the Ventora user;
+     * clients cannot choose the owner or assign themselves a role.
+     */
+    @Override
+    public CompanyProfileResponse createCompanyForCurrentUser(
+            CompanyProfileRequest request,
+            Jwt jwt
+    ) {
+        if (request.companyName() == null || request.companyName().isBlank()) {
+            throw new IllegalArgumentException("Company name is required.");
+        }
+
+        AppUser owner = appUserService.synchronizeFrom(jwt);
+
+        Company company = new Company();
+        applyRequest(company, request);
+        company.setProfileStatus(CompanyProfileStatus.DRAFT);
+
+        Company savedCompany = companyRepository.save(company);
+
+        CompanyMembership membership = new CompanyMembership();
+        membership.setUser(owner);
+        membership.setCompany(savedCompany);
+        membership.setRole(CompanyRole.OWNER);
+        membership.setStatus(MembershipStatus.ACTIVE);
+        companyMembershipRepository.save(membership);
 
         return toResponse(savedCompany);
     }
@@ -150,18 +190,15 @@ public class CompanyServiceImpl implements ICompanyService {
             company.setPrimaryBusinessModel(
                     request.primaryBusinessModel()
             );
-
         }
 
         if (request.organizationModel() != null) {
             company.setOrganizationModel(request.organizationModel());
         }
 
-
         company.setLinkedInUrl(request.linkedInUrl());
         company.setTwitterUrl(request.twitterUrl());
         company.setYouTubeUrl(request.youTubeUrl());
-
     }
 
     private CompanyProfileResponse toResponse(Company company) {
@@ -188,8 +225,6 @@ public class CompanyServiceImpl implements ICompanyService {
                 company.getLinkedInUrl(),
                 company.getTwitterUrl(),
                 company.getYouTubeUrl()
-
-
         );
     }
 }
