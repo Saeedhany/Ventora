@@ -15,5 +15,11 @@ public interface CompanyMembershipRepository extends JpaRepository<CompanyMember
 
     Optional<CompanyMembership> findByUserIdAndCompanyId(Long userId, Long companyId);
 
+    Optional<CompanyMembership> findByUserIdAndCompanyIdAndStatus(
+            Long userId,
+            Long companyId,
+            MembershipStatus status
+    );
+
     boolean existsByUserIdAndCompanyId(Long userId, Long companyId);
 }

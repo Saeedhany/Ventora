@@ -15,7 +15,7 @@ public interface ICompanyService {
             Jwt jwt
     );
 
-    CompanyProfileResponse getCompanyById(Long companyId);
+    CompanyProfileResponse getCompanyById(Long companyId, Jwt jwt);
 
     CompanyProfileResponse updateDraft(
             Long companyId,
