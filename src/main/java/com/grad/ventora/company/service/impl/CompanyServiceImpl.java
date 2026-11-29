@@ -76,9 +76,28 @@ public class CompanyServiceImpl implements ICompanyService {
         return toResponse(savedCompany);
     }
 
+    /**
+     * Returns a company profile only when the authenticated user has
+     * an ACTIVE membership in that company. A 404 is returned for both
+     * missing companies and companies the user cannot access.
+     */
     @Override
     @Transactional(readOnly = true)
-    public CompanyProfileResponse getCompanyById(Long companyId) {
+    public CompanyProfileResponse getCompanyById(Long companyId, Jwt jwt) {
+        AppUser currentUser = appUserService.synchronizeFrom(jwt);
+
+        boolean hasActiveMembership = companyMembershipRepository
+                .findByUserIdAndCompanyIdAndStatus(
+                        currentUser.getId(),
+                        companyId,
+                        MembershipStatus.ACTIVE
+                )
+                .isPresent();
+
+        if (!hasActiveMembership) {
+            throw new ResourceNotFoundException("Company not found.");
+        }
+
         Company company = findCompanyOrThrow(companyId);
 
         return toResponse(company);
