@@ -43,9 +43,10 @@ public class CompanyController {
 
     @GetMapping("/{companyId}")
     public CompanyProfileResponse getCompanyById(
-            @PathVariable Long companyId
+            @PathVariable Long companyId,
+            @AuthenticationPrincipal Jwt jwt
     ) {
-        return companyService.getCompanyById(companyId);
+        return companyService.getCompanyById(companyId, jwt);
     }
 
     @PutMapping("/{companyId}/admin")
