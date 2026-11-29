@@ -82,7 +82,6 @@ public class CompanyServiceImpl implements ICompanyService {
      * missing companies and companies the user cannot access.
      */
     @Override
-    @Transactional(readOnly = true)
     public CompanyProfileResponse getCompanyById(Long companyId, Jwt jwt) {
         AppUser currentUser = appUserService.synchronizeFrom(jwt);
 
