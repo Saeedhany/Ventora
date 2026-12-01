@@ -118,8 +118,10 @@ public class CompanyInvitationService {
         if (invitation.getStatus() != InvitationStatus.PENDING) {
             throw new IllegalStateException("This invitation is no longer pending.");
         }
-        if (invitation.getExpiresAt().isBefore(LocalDateTime.now())) {
-            invitation.setStatus(InvitationStatus.EXPIRED);
+        LocalDateTime now = LocalDateTime.now();
+        if (invitation.getExpiresAt().isBefore(now)) {
+            invitationRepository.markExpiredIfPastExpiry(
+                    invitation.getId(), InvitationStatus.PENDING, InvitationStatus.EXPIRED, now);
             throw new IllegalStateException("This invitation has expired.");
         }
         if (!invitation.getInvitedEmail().equalsIgnoreCase(invitedUser.getEmail())) {
