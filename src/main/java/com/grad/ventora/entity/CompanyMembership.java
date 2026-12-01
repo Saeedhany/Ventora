@@ -44,6 +44,29 @@ public class CompanyMembership {
     @Column(nullable = false, length = 20)
     private MembershipStatus status = MembershipStatus.ACTIVE;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "business_role", length = 40)
+    private BusinessRole businessRole;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "data_scope_type", length = 30)
+    private DataScopeType dataScopeType;
+
+    @Column(name = "data_scope_id")
+    private Long dataScopeId;
+
+    @Column(name = "object_data_scope", columnDefinition = "json")
+    private String objectDataScope;
+
+    @Column(name = "administrative_capabilities", columnDefinition = "json")
+    private String administrativeCapabilities;
+
+    @Column(name = "temporary_access_starts_at")
+    private LocalDateTime temporaryAccessStartsAt;
+
+    @Column(name = "temporary_access_ends_at")
+    private LocalDateTime temporaryAccessEndsAt;
+
     @Column(name = "job_title", length = 150)
     private String jobTitle;
 
