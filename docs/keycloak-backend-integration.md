@@ -1,4 +1,4 @@
-# Keycloak authentication (initial backend integration)
+# Keycloak authentication and registration
 
 The API acts as an OAuth2 Resource Server. Keycloak authenticates users and issues access tokens; Spring Security validates JWT signatures and standard claims using the realm's OIDC discovery/JWK endpoints.
 
@@ -12,7 +12,34 @@ http://localhost:8081/realms/ventora
 
 Override `spring.security.oauth2.resourceserver.jwt.issuer-uri` for other environments. The issuer must exactly match the token's `iss` claim and be reachable by the API process.
 
-## Current endpoint
+## Account registration
+
+`POST /api/auth/register` is public and accepts:
+
+```json
+{
+  "fullName": "Alex Doe",
+  "email": "alex@example.com",
+  "password": "StrongPassword!123",
+  "confirmPassword": "StrongPassword!123",
+  "termsAccepted": true
+}
+```
+
+The API validates the required fields, matching passwords, the password strength rules (12+ characters, uppercase, lowercase, number and symbol), and acceptance of the Terms of Service and Privacy Policy. It provisions the account in Keycloak through the Admin REST API; raw passwords are never stored in the Ventora database. The user is created with the `VERIFY_EMAIL` required action. Keycloak remains responsible for authentication and credential lifecycle.
+
+### Required Keycloak setup for registration
+
+1. In the `master` realm, create a confidential client named `ventora-registration`.
+2. Enable **Client authentication** and **Service accounts roles** for that client.
+3. Open its service account's role mappings and assign the `realm-management` client role `manage-users` in the target `ventora` realm. Do not grant broader realm-admin permissions.
+4. Copy the client's secret into the local `.env` as `KEYCLOAK_ADMIN_CLIENT_SECRET`. Keep the real `.env` out of Git.
+5. Configure the `ventora` realm's password policy to require at least 12 characters, uppercase, lowercase, a digit and a special character. Enable email verification and configure SMTP so Keycloak can deliver verification messages.
+6. Set `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_REALM`, `KEYCLOAK_REALM` and `KEYCLOAK_SERVER_URL` as needed.
+
+Restart Spring Boot after changing environment variables. If the service account does not have `manage-users` on the `ventora` realm, registration will fail.
+
+## Current-user endpoint
 
 `GET /api/auth/me` requires:
 
@@ -20,19 +47,20 @@ Override `spring.security.oauth2.resourceserver.jwt.issuer-uri` for other enviro
 Authorization: Bearer <access_token>
 ```
 
-It returns selected identity claims from the validated JWT, including `sub`, username, email, email verification status, issuer, and expiration. The `sub` claim is the stable external identity key to associate with a future Ventora `AppUser`; username and email are mutable attributes.
+It returns the local Ventora user id and selected identity claims from the validated JWT, including `sub`, username, email, email verification status, issuer, and expiration. The `sub` claim is the stable external identity key; username and email are mutable attributes. The local profile is synchronized on this first authenticated request.
 
-Swagger/OpenAPI endpoints remain public for local API exploration. All other application endpoints require a valid bearer token.
+Swagger/OpenAPI endpoints remain public. Account registration is public; other application endpoints require a valid bearer token.
 
 ## Testing with Postman
 
-1. Obtain an access token from the `ventora-postman` OIDC client in the `ventora` realm.
-2. Call `GET http://localhost:8080/api/auth/me`.
-3. Set Authorization to Bearer Token and use the access token.
-4. Confirm the response's `subject` matches the token's `sub` claim.
+1. Call `POST http://localhost:8080/api/auth/register` with the JSON body above and no Authorization header.
+2. Confirm the account is created in the `ventora` realm and the response asks the user to complete email verification.
+3. Obtain an access token from the `ventora-postman` OIDC client after completing the Keycloak verification step.
+4. Call `GET http://localhost:8080/api/auth/me` with the bearer token.
+5. Confirm the response's `subject` matches the token's `sub` claim.
 
-A request without a token should return HTTP 401. A malformed, expired, or wrong-issuer token should also be rejected.
+A request to `/api/auth/me` without a token should return HTTP 401. A malformed, expired, or wrong-issuer token should also be rejected.
 
-## Scope of this first integration
+## Scope and next steps
 
-This change validates Keycloak-issued JWTs and exposes the authenticated principal. It does not yet create/synchronize local AppUser records, implement profile editing, configure role/permission authorization, or set up production CORS and deployment URLs. Those are subsequent steps.
+This registration endpoint provisions accounts in Keycloak. Login, Google/GitHub identity providers, password recovery and reset flows are still managed by Keycloak and will be completed in subsequent work. Configure Google/GitHub identity providers and their secrets in Keycloak; do not put provider secrets in source control.
