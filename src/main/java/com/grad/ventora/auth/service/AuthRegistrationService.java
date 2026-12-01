@@ -11,6 +11,7 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -61,6 +62,9 @@ public class AuthRegistrationService {
         user.put("enabled", true);
         user.put("emailVerified", false);
         user.put("requiredActions", new String[]{"VERIFY_EMAIL"});
+        user.put("attributes", Map.of(
+                "termsAcceptedAt", new String[]{Instant.now().toString()}
+        ));
         user.put("credentials", new Object[]{
                 Map.of(
                         "type", "password",
@@ -87,7 +91,7 @@ public class AuthRegistrationService {
         }
 
         return new RegistrationResponse(
-                "Your account has been created. Check your email to verify your address before signing in."
+                "Your account has been created. Complete the email-verification step requested by Keycloak before signing in."
         );
     }
 
