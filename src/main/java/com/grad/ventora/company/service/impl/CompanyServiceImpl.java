@@ -13,6 +13,7 @@ import com.grad.ventora.exception.exceptions.ResourceNotFoundException;
 import com.grad.ventora.repository.CompanyMembershipRepository;
 import com.grad.ventora.repository.CompanyRepository;
 import com.grad.ventora.user.service.AppUserService;
+import com.grad.ventora.security.SystemRoleAuthorizationService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -31,9 +32,11 @@ public class CompanyServiceImpl implements ICompanyService {
     private final CompanyRepository companyRepository;
     private final CompanyMembershipRepository companyMembershipRepository;
     private final AppUserService appUserService;
+    private final SystemRoleAuthorizationService systemRoleAuthorizationService;
 
     @Override
-    public CompanyProfileResponse createDraft(CompanyProfileRequest request) {
+    public CompanyProfileResponse createDraft(CompanyProfileRequest request, Jwt jwt) {
+        systemRoleAuthorizationService.requireSystemAdmin(jwt);
         Company company = new Company();
 
         applyRequest(company, request);
@@ -145,7 +148,8 @@ public class CompanyServiceImpl implements ICompanyService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CompanyProfileResponse> getAllCompanies() {
+    public List<CompanyProfileResponse> getAllCompanies(Jwt jwt) {
+        systemRoleAuthorizationService.requireSystemAdmin(jwt);
         return companyRepository.findAll()
                 .stream()
                 .map(this::toResponse)

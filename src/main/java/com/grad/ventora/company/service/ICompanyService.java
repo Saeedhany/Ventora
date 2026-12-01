@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface ICompanyService {
 
-    CompanyProfileResponse createDraft(CompanyProfileRequest request);
+    CompanyProfileResponse createDraft(CompanyProfileRequest request, Jwt jwt);
 
     CompanyProfileResponse createCompanyForCurrentUser(
             CompanyProfileRequest request,
@@ -23,5 +23,5 @@ public interface ICompanyService {
             Jwt jwt
     );
 
-    List<CompanyProfileResponse> getAllCompanies();
+    List<CompanyProfileResponse> getAllCompanies(Jwt jwt);
 }

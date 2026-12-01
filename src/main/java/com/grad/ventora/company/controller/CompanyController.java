@@ -36,9 +36,10 @@ public class CompanyController {
     @PostMapping("/admin")
     @ResponseStatus(HttpStatus.CREATED)
     public CompanyProfileResponse createDraft(
+            @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CompanyProfileRequest request
     ) {
-        return companyService.createDraft(request);
+        return companyService.createDraft(request, jwt);
     }
 
     @GetMapping("/{companyId}")
@@ -59,7 +60,9 @@ public class CompanyController {
     }
 
     @GetMapping("/admin")
-    public List<CompanyProfileResponse> getAllCompanies() {
-        return companyService.getAllCompanies();
+    public List<CompanyProfileResponse> getAllCompanies(
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        return companyService.getAllCompanies(jwt);
     }
 }

@@ -10,4 +10,6 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByKeycloakUserId(String keycloakUserId);
 
     boolean existsByKeycloakUserId(String keycloakUserId);
+
+    java.util.Optional<AppUser> findByEmailIgnoreCase(String email);
 }
