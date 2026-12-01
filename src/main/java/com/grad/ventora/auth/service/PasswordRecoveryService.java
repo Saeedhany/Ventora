@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.springframework.http.HttpStatus.TOO_MANY_REQUESTS;
 
@@ -104,9 +105,16 @@ public class PasswordRecoveryService {
 
     private void enforceRateLimit(String normalizedEmail) {
         Instant now = clock.instant();
-        Instant previous = lastRequests.put(normalizedEmail, now);
-        if (previous != null && Duration.between(previous, now).compareTo(REQUEST_INTERVAL) < 0) {
-            lastRequests.put(normalizedEmail, previous);
+        AtomicBoolean limited = new AtomicBoolean(false);
+        lastRequests.compute(normalizedEmail, (email, previous) -> {
+            if (previous != null && Duration.between(previous, now).compareTo(REQUEST_INTERVAL) < 0) {
+                limited.set(true);
+                return previous;
+            }
+            return now;
+        });
+
+        if (limited.get()) {
             throw new ResponseStatusException(TOO_MANY_REQUESTS,
                     "Too many requests. Please wait 60 seconds before trying again.");
         }
