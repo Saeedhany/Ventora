@@ -66,11 +66,8 @@ public class PasswordRecoveryService {
         try {
             String accessToken = obtainAdminAccessToken();
             List<?> users = restClient.get()
-                    .uri(uriBuilder -> uriBuilder
-                            .path("/admin/realms/{realm}/users")
-                            .queryParam("email", normalizedEmail)
-                            .queryParam("exact", true)
-                            .build(realm))
+                    .uri(serverUrl + "/admin/realms/{realm}/users?email={email}&exact=true",
+                            realm, normalizedEmail)
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                     .retrieve()
                     .body(List.class);
