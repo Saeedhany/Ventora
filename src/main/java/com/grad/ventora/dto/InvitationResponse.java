@@ -9,6 +9,5 @@ public record InvitationResponse(
         String businessRole,
         String dataScopeType,
         String status,
-        LocalDateTime expiresAt,
-        String invitationToken
+        LocalDateTime expiresAt
 ) {}
