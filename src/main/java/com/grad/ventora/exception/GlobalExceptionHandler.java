@@ -3,6 +3,7 @@ package com.grad.ventora.exception;
 
 import com.grad.ventora.exception.exceptions.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
+import org.springframework.mail.MailException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -65,6 +66,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .badRequest()
                 .body(Map.of("message", message));
+    }
+
+
+    @ExceptionHandler(MailException.class)
+    public ResponseEntity<Map<String, String>> handleMailFailure(MailException exception) {
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("message", "The invitation email could not be sent. Please try again later."));
     }
 
     @ExceptionHandler(Exception.class)
