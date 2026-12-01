@@ -19,7 +19,8 @@ public interface ICompanyService {
 
     CompanyProfileResponse updateDraft(
             Long companyId,
-            CompanyProfileRequest request
+            CompanyProfileRequest request,
+            Jwt jwt
     );
 
     List<CompanyProfileResponse> getAllCompanies();

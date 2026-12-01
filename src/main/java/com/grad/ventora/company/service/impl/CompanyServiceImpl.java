@@ -16,6 +16,7 @@ import com.grad.ventora.user.service.AppUserService;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -105,8 +106,28 @@ public class CompanyServiceImpl implements ICompanyService {
     @Override
     public CompanyProfileResponse updateDraft(
             Long companyId,
-            CompanyProfileRequest request
+            CompanyProfileRequest request,
+            Jwt jwt
     ) {
+        AppUser currentUser = appUserService.synchronizeFrom(jwt);
+
+        CompanyMembership membership = companyMembershipRepository
+                .findByUserIdAndCompanyIdAndStatus(
+                        currentUser.getId(),
+                        companyId,
+                        MembershipStatus.ACTIVE
+                )
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Company not found."
+                ));
+
+        if (membership.getRole() != CompanyRole.OWNER
+                && membership.getRole() != CompanyRole.ADMIN) {
+            throw new AccessDeniedException(
+                    "You do not have permission to update this company."
+            );
+        }
+
         Company company = findCompanyOrThrow(companyId);
 
         if (company.getProfileStatus() != CompanyProfileStatus.DRAFT) {
