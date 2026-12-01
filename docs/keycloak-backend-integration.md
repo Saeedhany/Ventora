@@ -26,21 +26,35 @@ Override `spring.security.oauth2.resourceserver.jwt.issuer-uri` for other enviro
 }
 ```
 
-The API validates the required fields, matching passwords, the password strength rules (12+ characters, uppercase, lowercase, number and symbol), and acceptance of the Terms of Service and Privacy Policy. It provisions the account in Keycloak through the Admin REST API; raw passwords are never stored in the Ventora database. The user is created with the `VERIFY_EMAIL` required action. Keycloak remains responsible for authentication and credential lifecycle.
+The API validates required fields, matching passwords, password strength (12+ characters, uppercase, lowercase, number and symbol), and acceptance of the Terms of Service and Privacy Policy. It provisions the account in Keycloak through the Admin REST API; raw passwords are never stored in the Ventora database. The user is created with the `VERIFY_EMAIL` required action.
 
-### Required Keycloak setup for registration
+### Required Keycloak setup
 
-The registration service account must belong to the same `ventora` realm in which the API creates users. A service account in the `master` realm cannot be granted the target realm's `realm-management/manage-users` role as described in the previous setup.
+The service account must belong to the same `ventora` realm in which the API creates users.
 
 1. In the `ventora` realm, create a confidential client named `ventora-registration`.
-2. Enable **Client authentication** and **Service accounts roles** for that client.
-3. Open the client's service account role mappings. Under **Client roles**, select `realm-management` and assign only `manage-users`. Do not grant broader realm-admin permissions.
-4. Copy this client's secret into the local `.env` as `KEYCLOAK_ADMIN_CLIENT_SECRET`. Keep the real `.env` out of Git.
-5. Keep `KEYCLOAK_ADMIN_REALM=ventora` so the service obtains its client-credentials token from the same realm. `KEYCLOAK_REALM` must also be `ventora` because this is the realm where new users are provisioned.
-6. In the `ventora` realm, enable **Email as username**, disable duplicate emails, configure the password policy to require at least 12 characters, uppercase, lowercase, a digit and a special character, enable email verification, and configure SMTP so Keycloak can deliver verification messages.
-7. Set `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_REALM`, `KEYCLOAK_REALM` and `KEYCLOAK_SERVER_URL` as needed. When running Spring Boot from IntelliJ, add these variables to the Run Configuration (Docker Compose's `.env` file is not automatically loaded by a JVM launched from the IDE). In PowerShell, you can set them for the current terminal with `$env:KEYCLOAK_ADMIN_CLIENT_SECRET = "your-client-secret"` before launching the app.
+2. Enable **Client authentication** and **Service accounts roles**.
+3. Under the service account's **Client roles**, select `realm-management` and assign only `manage-users`.
+4. Copy the client secret into local `.env` as `KEYCLOAK_ADMIN_CLIENT_SECRET`. Never commit the real `.env`.
+5. Keep `KEYCLOAK_ADMIN_REALM=ventora` and `KEYCLOAK_REALM=ventora`.
+6. Enable email verification and configure SMTP in the `ventora` realm so Keycloak can deliver verification and password-reset messages.
+7. When running Spring Boot from IntelliJ, add the Keycloak variables to the Run Configuration. Docker Compose's `.env` file is not automatically loaded by a JVM launched from the IDE.
 
-Restart Spring Boot after changing environment variables. If the service account does not have `manage-users` in the `ventora` realm, registration will fail.
+Restart Spring Boot after changing environment variables.
+
+## Forgot password
+
+`POST /api/auth/forgot-password` is public and accepts:
+
+```json
+{
+  "email": "alex@example.com"
+}
+```
+
+The endpoint returns the same generic `202 Accepted` message for known and unknown email addresses to reduce account enumeration. Requests for the same normalized email are limited to one per 60 seconds; a repeated request during that interval returns `429 Too Many Requests`.
+
+For an existing user, Ventora asks Keycloak to send its hosted `UPDATE_PASSWORD` action email with a 15-minute lifespan. Keycloak owns the one-time action token and password update; Ventora does not create or store reset tokens. SMTP must be configured in Keycloak. The reset form and expired/used/success screens are frontend responsibilities; the password is updated on Keycloak's hosted action page.
 
 ## Current-user endpoint
 
@@ -52,18 +66,19 @@ Authorization: Bearer <access_token>
 
 It returns the local Ventora user id and selected identity claims from the validated JWT, including `sub`, username, email, email verification status, issuer, and expiration. The `sub` claim is the stable external identity key; username and email are mutable attributes. The local profile is synchronized on this first authenticated request.
 
-Swagger/OpenAPI endpoints remain public. Account registration is public; other application endpoints require a valid bearer token.
+Swagger/OpenAPI, registration, and forgot-password endpoints are public. Other application endpoints require a valid bearer token.
 
 ## Testing with Postman
 
-1. Call `POST http://localhost:8080/api/auth/register` with the JSON body above and no Authorization header.
-2. Confirm the account is created in the `ventora` realm and the response asks the user to complete email verification.
-3. Obtain an access token from the `ventora-postman` OIDC client after completing the Keycloak verification step.
-4. Call `GET http://localhost:8080/api/auth/me` with the bearer token.
-5. Confirm the response's `subject` matches the token's `sub` claim.
+1. Call `POST http://localhost:8080/api/auth/register` with the registration JSON above and no Authorization header.
+2. Confirm the account is created in the `ventora` realm.
+3. Call `POST http://localhost:8080/api/auth/forgot-password` with an existing email and verify the generic response.
+4. Repeat the same request immediately and verify HTTP 429.
+5. Check the mailbox (including spam) for Keycloak's password update email. Complete the hosted action page.
+6. Obtain an access token from the `ventora` OIDC client and call `GET /api/auth/me` with the bearer token.
 
 A request to `/api/auth/me` without a token should return HTTP 401. A malformed, expired, or wrong-issuer token should also be rejected.
 
 ## Scope and next steps
 
-This registration endpoint provisions accounts in Keycloak. Login, Google/GitHub identity providers, password recovery and reset flows are still managed by Keycloak and will be completed in subsequent work. Configure Google/GitHub identity providers and their secrets in Keycloak; do not put provider secrets in source control.
+Login and Google/GitHub identity providers are configured through Keycloak's OIDC flows and identity-provider settings. Configure provider secrets only in Keycloak, never in source control.
