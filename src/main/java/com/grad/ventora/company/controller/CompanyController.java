@@ -52,9 +52,10 @@ public class CompanyController {
     @PutMapping("/{companyId}/admin")
     public CompanyProfileResponse updateDraft(
             @PathVariable Long companyId,
+            @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CompanyProfileRequest request
     ) {
-        return companyService.updateDraft(companyId, request);
+        return companyService.updateDraft(companyId, request, jwt);
     }
 
     @GetMapping("/admin")
