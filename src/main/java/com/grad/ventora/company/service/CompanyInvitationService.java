@@ -3,6 +3,7 @@ package com.grad.ventora.company.service;
 import com.grad.ventora.dto.AcceptInvitationRequest;
 import com.grad.ventora.dto.CreateInvitationRequest;
 import com.grad.ventora.dto.InvitationResponse;
+import com.grad.ventora.dto.InvitationPreviewResponse;
 import com.grad.ventora.entity.*;
 import com.grad.ventora.exception.exceptions.ResourceNotFoundException;
 import com.grad.ventora.repository.*;
@@ -34,6 +35,7 @@ public class CompanyInvitationService {
     private final CompanyRepository companyRepository;
     private final AppUserRepository appUserRepository;
     private final AppUserService appUserService;
+    private final InvitationEmailService invitationEmailService;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public InvitationResponse create(Long companyId, CreateInvitationRequest request, Jwt jwt) {
@@ -83,7 +85,8 @@ public class CompanyInvitationService {
         invitation.setExpiresAt(LocalDateTime.now().plusDays(EXPIRY_DAYS));
 
         CompanyInvitation saved = invitationRepository.save(invitation);
-        return toResponse(saved, rawToken);
+        invitationEmailService.sendInvitation(saved, rawToken);
+        return toResponse(saved);
     }
 
     public List<InvitationResponse> list(Long companyId, Jwt jwt) {
@@ -91,7 +94,7 @@ public class CompanyInvitationService {
         requireInviteManagementRole(user.getId(), companyId);
         expireOldPendingInvitations(companyId);
         return invitationRepository.findByCompanyIdOrderByCreatedAtDesc(companyId)
-                .stream().map(invitation -> toResponse(invitation, null)).toList();
+                .stream().map(this::toResponse).toList();
     }
 
     public void revoke(Long companyId, Long invitationId, Jwt jwt) {
@@ -104,6 +107,32 @@ public class CompanyInvitationService {
             throw new IllegalStateException("Only pending invitations can be revoked.");
         }
         invitation.setStatus(InvitationStatus.REVOKED);
+    }
+
+
+    @Transactional(readOnly = true)
+    public InvitationPreviewResponse preview(String rawToken) {
+        if (rawToken == null || rawToken.isBlank()) {
+            throw new IllegalArgumentException("Invitation token is required.");
+        }
+
+        CompanyInvitation invitation = invitationRepository.findByTokenHash(sha256(rawToken))
+                .orElseThrow(() -> new ResourceNotFoundException("Invitation not found or invalid."));
+
+        if (invitation.getStatus() != InvitationStatus.PENDING) {
+            throw new IllegalStateException("This invitation is no longer pending.");
+        }
+        if (invitation.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new IllegalStateException("This invitation has expired.");
+        }
+
+        return new InvitationPreviewResponse(
+                invitation.getCompany().getCompanyName(),
+                invitation.getInvitedEmail(),
+                invitation.getBusinessRole().name(),
+                invitation.getStatus().name(),
+                invitation.getExpiresAt()
+        );
     }
 
     public void accept(AcceptInvitationRequest request, Jwt jwt) {
@@ -169,11 +198,11 @@ public class CompanyInvitationService {
         }
     }
 
-    private InvitationResponse toResponse(CompanyInvitation item, String rawToken) {
+    private InvitationResponse toResponse(CompanyInvitation item) {
         return new InvitationResponse(item.getId(), item.getCompany().getId(),
                 item.getInvitedEmail(), item.getBusinessRole().name(),
                 item.getDataScopeType().name(), item.getStatus().name(),
-                item.getExpiresAt(), rawToken);
+                item.getExpiresAt());
     }
 
     private String generateToken() {
