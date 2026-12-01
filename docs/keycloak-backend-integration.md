@@ -34,8 +34,8 @@ The API validates the required fields, matching passwords, the password strength
 2. Enable **Client authentication** and **Service accounts roles** for that client.
 3. Open its service account's role mappings and assign the `realm-management` client role `manage-users` in the target `ventora` realm. Do not grant broader realm-admin permissions.
 4. Copy the client's secret into the local `.env` as `KEYCLOAK_ADMIN_CLIENT_SECRET`. Keep the real `.env` out of Git.
-5. Configure the `ventora` realm's password policy to require at least 12 characters, uppercase, lowercase, a digit and a special character. Enable email verification and configure SMTP so Keycloak can deliver verification messages.
-6. Set `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_REALM`, `KEYCLOAK_REALM` and `KEYCLOAK_SERVER_URL` as needed.
+5. In the `ventora` realm, enable **Email as username**, disable duplicate emails, configure the password policy to require at least 12 characters, uppercase, lowercase, a digit and a special character, enable email verification, and configure SMTP so Keycloak can deliver verification messages.
+6. Set `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_REALM`, `KEYCLOAK_REALM` and `KEYCLOAK_SERVER_URL` as needed. When running Spring Boot from IntelliJ, add these variables to the Run Configuration (Docker Compose's `.env` file is not automatically loaded by a JVM launched from the IDE). In PowerShell, you can set them for the current terminal with `$env:KEYCLOAK_ADMIN_CLIENT_SECRET = "your-client-secret"` before launching the app.
 
 Restart Spring Boot after changing environment variables. If the service account does not have `manage-users` on the `ventora` realm, registration will fail.
 
