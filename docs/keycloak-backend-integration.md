@@ -26,7 +26,7 @@ Override `spring.security.oauth2.resourceserver.jwt.issuer-uri` for other enviro
 }
 ```
 
-The API validates required fields, matching passwords, password strength (12+ characters, uppercase, lowercase, number and symbol), and acceptance of the Terms of Service and Privacy Policy. It provisions the account in Keycloak through the Admin REST API; raw passwords are never stored in the Ventora database. The user is created with the `VERIFY_EMAIL` required action.
+The API validates required fields, matching passwords, password strength (12+ characters, uppercase, lowercase, number and symbol), and acceptance of the Terms of Service and Privacy Policy. It provisions the account in Keycloak through the Admin REST API; raw passwords are never stored in the Ventora database. The user is created with the `VERIFY_EMAIL` required action, then Ventora explicitly calls Keycloak's `send-verify-email` Admin API endpoint so the verification message is sent immediately.
 
 ### Required Keycloak setup
 

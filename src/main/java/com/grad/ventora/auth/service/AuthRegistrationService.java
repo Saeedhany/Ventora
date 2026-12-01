@@ -74,14 +74,25 @@ public class AuthRegistrationService {
                 )
         });
 
+        String userId;
         try {
-            restClient.post()
+            var response = restClient.post()
                     .uri(serverUrl + "/admin/realms/" + realm + "/users")
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(user)
                     .retrieve()
                     .toBodilessEntity();
+
+            var location = response.getHeaders().getLocation();
+            if (location == null || location.getPath() == null || location.getPath().isBlank()) {
+                throw new IllegalStateException("Keycloak created the account but did not return its user location.");
+            }
+            String path = location.getPath();
+            userId = path.substring(path.lastIndexOf('/') + 1);
+            if (userId.isBlank()) {
+                throw new IllegalStateException("Keycloak created the account but returned an invalid user location.");
+            }
         } catch (RestClientResponseException exception) {
             if (exception.getStatusCode().value() == 409) {
                 throw new IllegalArgumentException("An account with this email already exists.");
@@ -91,8 +102,20 @@ public class AuthRegistrationService {
             );
         }
 
+        try {
+            restClient.put()
+                    .uri(serverUrl + "/admin/realms/" + realm + "/users/" + userId + "/send-verify-email")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException exception) {
+            throw new IllegalStateException(
+                    "Your account was created, but Keycloak could not send the verification email. Please contact support to resend it."
+            );
+        }
+
         return new RegistrationResponse(
-                "Your account has been created. Complete the email-verification step requested by Keycloak before signing in."
+                "Your account has been created. Check your email to verify your address before signing in."
         );
     }
 
