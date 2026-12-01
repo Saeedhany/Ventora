@@ -19,8 +19,9 @@ import java.util.Map;
  * Provisions user accounts in Keycloak. Keycloak remains the source of truth
  * for credentials and authentication; Ventora never stores raw passwords.
  *
- * The configured confidential client must have service-account access with
- * the realm-management "manage-users" role in the target realm.
+ * The confidential client and its service account must be configured in the
+ * same realm where users are provisioned, with the realm-management
+ * "manage-users" role only.
  */
 @Service
 public class AuthRegistrationService {
@@ -36,7 +37,7 @@ public class AuthRegistrationService {
             RestClient.Builder restClientBuilder,
             @Value("${ventora.keycloak.server-url}") String serverUrl,
             @Value("${ventora.keycloak.realm}") String realm,
-            @Value("${ventora.keycloak.admin-realm:master}") String adminRealm,
+            @Value("${ventora.keycloak.admin-realm:ventora}") String adminRealm,
             @Value("${ventora.keycloak.admin-client-id}") String clientId,
             @Value("${ventora.keycloak.admin-client-secret}") String clientSecret
     ) {
