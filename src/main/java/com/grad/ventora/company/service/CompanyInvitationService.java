@@ -32,6 +32,7 @@ public class CompanyInvitationService {
     private final CompanyInvitationRepository invitationRepository;
     private final CompanyMembershipRepository membershipRepository;
     private final CompanyRepository companyRepository;
+    private final AppUserRepository appUserRepository;
     private final AppUserService appUserService;
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -52,10 +53,12 @@ public class CompanyInvitationService {
         }
 
         String email = request.email().trim().toLowerCase(Locale.ROOT);
-        if (membershipRepository.existsByUserIdAndCompanyId(inviter.getId(), companyId)
-                && email.equalsIgnoreCase(inviter.getEmail())) {
-            throw new IllegalStateException("You are already a member of this company.");
-        }
+        expireOldPendingInvitations(companyId);
+        appUserRepository.findByEmailIgnoreCase(email).ifPresent(existingUser -> {
+            if (membershipRepository.existsByUserIdAndCompanyId(existingUser.getId(), companyId)) {
+                throw new IllegalStateException("This user is already a member of the company.");
+            }
+        });
         if (invitationRepository.existsByCompanyIdAndInvitedEmailIgnoreCaseAndStatus(
                 companyId, email, InvitationStatus.PENDING)) {
             throw new IllegalStateException("A pending invitation already exists for this email.");
@@ -83,10 +86,10 @@ public class CompanyInvitationService {
         return toResponse(saved, rawToken);
     }
 
-    @Transactional(readOnly = true)
     public List<InvitationResponse> list(Long companyId, Jwt jwt) {
         AppUser user = appUserService.synchronizeFrom(jwt);
         requireInviteManagementRole(user.getId(), companyId);
+        expireOldPendingInvitations(companyId);
         return invitationRepository.findByCompanyIdOrderByCreatedAtDesc(companyId)
                 .stream().map(invitation -> toResponse(invitation, null)).toList();
     }
@@ -145,6 +148,14 @@ public class CompanyInvitationService {
         invitation.setAcceptedBy(invitedUser);
         invitation.setAcceptedAt(LocalDateTime.now());
         invitation.setStatus(InvitationStatus.ACCEPTED);
+    }
+
+    private void expireOldPendingInvitations(Long companyId) {
+        LocalDateTime now = LocalDateTime.now();
+        invitationRepository.findByCompanyIdOrderByCreatedAtDesc(companyId).stream()
+                .filter(item -> item.getStatus() == InvitationStatus.PENDING)
+                .filter(item -> item.getExpiresAt().isBefore(now))
+                .forEach(item -> item.setStatus(InvitationStatus.EXPIRED));
     }
 
     private void requireInviteManagementRole(Long userId, Long companyId) {
