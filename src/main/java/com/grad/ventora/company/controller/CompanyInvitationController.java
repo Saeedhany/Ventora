@@ -3,6 +3,7 @@ package com.grad.ventora.company.controller;
 import com.grad.ventora.company.service.CompanyInvitationService;
 import com.grad.ventora.dto.AcceptInvitationRequest;
 import com.grad.ventora.dto.CreateInvitationRequest;
+import com.grad.ventora.dto.InvitationPreviewResponse;
 import com.grad.ventora.dto.InvitationResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,11 @@ public class CompanyInvitationController {
             @PathVariable Long invitationId,
             @AuthenticationPrincipal Jwt jwt) {
         invitationService.revoke(companyId, invitationId, jwt);
+    }
+
+    @GetMapping("/api/v1/invitations/validate")
+    public InvitationPreviewResponse preview(@RequestParam String token) {
+        return invitationService.preview(token);
     }
 
     @PostMapping("/api/v1/invitations/accept")
