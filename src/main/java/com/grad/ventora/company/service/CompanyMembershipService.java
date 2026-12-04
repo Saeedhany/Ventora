@@ -21,7 +21,6 @@ public class CompanyMembershipService {
     private final CompanyMembershipRepository membershipRepository;
     private final AppUserService appUserService;
 
-    @Transactional(readOnly = true)
     public List<CompanyMembershipResponse> list(Long companyId, Jwt jwt) {
         AppUser actor = appUserService.synchronizeFrom(jwt);
         requireManagementRole(actor.getId(), companyId);
