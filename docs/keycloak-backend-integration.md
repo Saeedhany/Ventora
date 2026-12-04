@@ -79,6 +79,10 @@ Swagger/OpenAPI, registration, and forgot-password endpoints are public. Other a
 
 A request to `/api/auth/me` without a token should return HTTP 401. A malformed, expired, or wrong-issuer token should also be rejected.
 
+## Social login
+
+Google and GitHub are configured as Keycloak Identity Providers. The API does not implement separate provider-specific OAuth flows; it continues to validate access tokens issued by the Ventora realm. See [Google and GitHub login through Keycloak](social-login-keycloak.md) for provider application setup, callback URIs, safe account linking, Postman testing, and production requirements.
+
 ## Scope and next steps
 
-Login and Google/GitHub identity providers are configured through Keycloak's OIDC flows and identity-provider settings. Configure provider secrets only in Keycloak, never in source control.
+Provider OAuth credentials belong in Keycloak's protected configuration and must never be committed to source control. Do not enable automatic account linking based only on matching email addresses. Use Keycloak's existing-account verification flow, and preserve Keycloak's `sub` as the local identity key.
