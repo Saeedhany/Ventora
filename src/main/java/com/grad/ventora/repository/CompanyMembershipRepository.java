@@ -22,4 +22,8 @@ public interface CompanyMembershipRepository extends JpaRepository<CompanyMember
     );
 
     boolean existsByUserIdAndCompanyId(Long userId, Long companyId);
+
+    List<CompanyMembership> findByCompanyIdOrderByJoinedAtAsc(Long companyId);
+
+    Optional<CompanyMembership> findByIdAndCompanyId(Long id, Long companyId);
 }
